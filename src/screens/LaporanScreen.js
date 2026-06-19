@@ -4,8 +4,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { getMonthlySalesReport, getSalesReport } from '../utils/storage';
 import ScreenHeader from '../components/ScreenHeader';
+import ProfileHeaderButton from '../components/ProfileHeaderButton';
 
-export default function LaporanScreen() {
+export default function LaporanScreen({ navigation }) {
   const currentDate = new Date();
   const [selectedMonth, setSelectedMonth] = useState(currentDate.getMonth());
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
@@ -113,7 +114,11 @@ export default function LaporanScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScreenHeader title="Laporan" subtitle="Pantau omzet, modal, dan laba toko" />
+      <ScreenHeader
+        title="Laporan"
+        subtitle="Pantau omzet, modal, dan laba toko"
+        rightAction={<ProfileHeaderButton navigation={navigation} />}
+      />
       <FlatList
         data={report.monthly.products}
         keyExtractor={(item) => item.namaBarang}
@@ -202,7 +207,7 @@ const styles = StyleSheet.create({
   },
   summaryCard: {
     backgroundColor: '#fff',
-    borderRadius: 12,
+    borderRadius: 8,
     padding: 16,
     borderWidth: 1,
     borderColor: '#f0f0f0',
@@ -210,7 +215,7 @@ const styles = StyleSheet.create({
   },
   periodHeader: {
     backgroundColor: '#fff',
-    borderRadius: 12,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: '#f0f0f0',
     padding: 12,
@@ -283,7 +288,7 @@ const styles = StyleSheet.create({
   },
   highlightCard: {
     backgroundColor: '#fff',
-    borderRadius: 10,
+    borderRadius: 8,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
@@ -322,7 +327,7 @@ const styles = StyleSheet.create({
   },
   productCard: {
     backgroundColor: '#fff',
-    borderRadius: 10,
+    borderRadius: 8,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,

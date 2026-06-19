@@ -4,6 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import ProductCard from '../components/ProductCard';
 import ScreenHeader from '../components/ScreenHeader';
+import ProfileHeaderButton from '../components/ProfileHeaderButton';
 import { loadProducts } from '../utils/storage';
 import { useCart } from '../context/CartContext';
 
@@ -66,7 +67,11 @@ export default function KasirScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScreenHeader title="Kasir" subtitle="Cari barang, pilih jumlah, lalu bayar" />
+      <ScreenHeader
+        title="Kasir"
+        subtitle="Cari barang, pilih jumlah, lalu bayar"
+        rightAction={<ProfileHeaderButton navigation={navigation} />}
+      />
       <FlatList
         data={filteredProducts}
         keyExtractor={(item) => item.id}
@@ -104,6 +109,7 @@ export default function KasirScreen({ navigation }) {
               gambar={item.gambar}
               onPress={() => handleAddToCart(item)}
               badge={cartItem ? cartItem.qty : 0}
+              mode="kasir"
             />
           );
         }}
@@ -131,16 +137,16 @@ const styles = StyleSheet.create({
   },
   listContainer: {
     paddingBottom: 90,
-    paddingTop: 8,
+    paddingTop: 4,
   },
   searchContainer: {
     backgroundColor: '#fff',
     marginHorizontal: 16,
-    marginTop: 4,
-    marginBottom: 8,
-    borderRadius: 10,
+    marginTop: 2,
+    marginBottom: 7,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#e0e0e0',
+    borderColor: '#E5E7EB',
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
@@ -169,7 +175,9 @@ const styles = StyleSheet.create({
     right: 0,
     backgroundColor: '#fff',
     flexDirection: 'row',
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 13,
+    paddingBottom: 15,
     borderTopWidth: 1,
     borderColor: '#E5E7EB',
     alignItems: 'center',
@@ -191,7 +199,7 @@ const styles = StyleSheet.create({
   checkoutBtn: {
     backgroundColor: '#2563EB',
     paddingVertical: 12,
-    paddingHorizontal: 24,
+    paddingHorizontal: 22,
     borderRadius: 8,
   },
   checkoutBtnText: {

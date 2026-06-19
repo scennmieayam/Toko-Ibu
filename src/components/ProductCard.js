@@ -2,8 +2,9 @@ import React from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import { getStockStatus } from '../utils/productMeta';
 
-const ProductCard = ({ namaBarang, harga, sisaStok, kategori, gambar, onPress, badge }) => {
+const ProductCard = ({ namaBarang, harga, sisaStok, kategori, gambar, onPress, badge, mode = 'kasir' }) => {
   const stockStatus = getStockStatus(sisaStok);
+  const showStockMeta = mode === 'stok';
 
   //format harga ke rupiah
   const formatRupiah = (angka) => {
@@ -27,13 +28,19 @@ const ProductCard = ({ namaBarang, harga, sisaStok, kategori, gambar, onPress, b
       <View style={styles.infoContainer}>
         <Text style={styles.title} numberOfLines={2}>{namaBarang}</Text>
         <Text style={styles.price}>{formatRupiah(harga)}</Text>
-        <Text style={{
-          fontSize: 13,
-          fontWeight: '700',
-          color: sisaStok === 0 ? '#B71C1C' : sisaStok <= 5 ? '#D32F2F' : '#F57C00',
-        }}>
-          {sisaStok === 0 ? 'HABIS' : `Stok: ${sisaStok}`}
-        </Text>
+        {showStockMeta ? (
+          <View style={styles.metaRow}>
+            <Text style={styles.categoryPill}>{kategori || 'Lainnya'}</Text>
+            <Text
+              style={[
+                styles.stockPill,
+                { color: stockStatus.color, backgroundColor: stockStatus.backgroundColor },
+              ]}
+            >
+              {stockStatus.label}
+            </Text>
+          </View>
+        ) : null}
       </View>
     </TouchableOpacity>
   );
@@ -42,18 +49,18 @@ const ProductCard = ({ namaBarang, harga, sisaStok, kategori, gambar, onPress, b
 const styles = StyleSheet.create({
   card: {
     backgroundColor: '#fff',
-    borderRadius: 10,
-    marginVertical: 6,
+    borderRadius: 8,
+    marginVertical: 5,
     marginHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 10,
+    padding: 9,
     borderWidth: 1,
-    borderColor: '#f0f0f0',
+    borderColor: '#E5E7EB',
   },
   image: {
-    width: 68,
-    height: 68,
+    width: 62,
+    height: 62,
     borderRadius: 8,
     backgroundColor: '#f0f0f0',
   },
@@ -63,16 +70,39 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   title: {
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 15,
+    fontWeight: '800',
     color: '#111827',
     marginBottom: 4,
   },
   price: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '800',
     color: '#15803D',
-    marginBottom: 6,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 7,
+  },
+  categoryPill: {
+    backgroundColor: '#F3F4F6',
+    color: '#4B5563',
+    fontSize: 12,
+    fontWeight: '700',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    marginRight: 6,
+    marginBottom: 4,
+  },
+  stockPill: {
+    fontSize: 12,
+    fontWeight: '800',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    marginBottom: 4,
   },
   cardActive: {
     borderWidth: 1.5,

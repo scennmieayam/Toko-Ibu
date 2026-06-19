@@ -76,6 +76,16 @@ export const initDatabase = async () => {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS restock_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      productId TEXT NOT NULL,
+      productName TEXT NOT NULL,
+      qty INTEGER NOT NULL DEFAULT 1,
+      completed INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (productId) REFERENCES products(id) ON DELETE CASCADE
+    );
+
     CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY NOT NULL,
       value TEXT
@@ -378,32 +388,57 @@ const summarizeTransactions = (transactions) => {
   return summary;
 };
 
-
-
-export const getTodos = async () => {
+export const getRestockItems = async () => {
   await initDatabase();
-  return db.getAllAsync('SELECT * FROM todos ORDER BY id DESC;');
+  return db.getAllAsync(`
+    SELECT
+      restock_items.*,
+      products.sisaStok,
+      products.hargaBeli,
+      products.hargaJual,
+      products.gambar,
+      products.kategori
+    FROM restock_items
+    LEFT JOIN products ON products.id = restock_items.productId
+    ORDER BY completed ASC, id DESC;
+  `);
 };
 
-export const addTodo = async (title) => {
+export const addRestockItem = async (product, qty) => {
   await initDatabase();
+  const cleanQty = Math.max(Number(qty) || 1, 1);
   await db.runAsync(
-    'INSERT INTO todos (title, completed, created_at) VALUES (?, 0, ?);',
-    [title, new Date().toISOString()]
+    `INSERT INTO restock_items (productId, productName, qty, completed, created_at)
+      VALUES (?, ?, ?, 0, ?);`,
+    [product.id, product.namaBarang, cleanQty, new Date().toISOString()]
   );
 };
 
-export const updateTodoTitle = async (id, title) => {
+export const updateRestockQty = async (id, qty) => {
   await initDatabase();
-  await db.runAsync('UPDATE todos SET title = ? WHERE id = ?;', [title, id]);
+  const cleanQty = Math.max(Number(qty) || 1, 1);
+  await db.runAsync('UPDATE restock_items SET qty = ? WHERE id = ?;', [cleanQty, id]);
 };
 
-export const updateTodoStatus = async (id, completed) => {
+export const completeRestockItem = async (id) => {
   await initDatabase();
-  await db.runAsync('UPDATE todos SET completed = ? WHERE id = ?;', [completed ? 1 : 0, id]);
+  const item = await db.getFirstAsync('SELECT * FROM restock_items WHERE id = ?;', [id]);
+  if (!item) {
+    throw new Error('Item belanja tidak ditemukan.');
+  }
+
+  if (Number(item.completed) === 1) return;
+
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      'UPDATE products SET sisaStok = sisaStok + ? WHERE id = ?;',
+      [Number(item.qty) || 1, item.productId]
+    );
+    await db.runAsync('UPDATE restock_items SET completed = 1 WHERE id = ?;', [id]);
+  });
 };
 
-export const deleteTodo = async (id) => {
+export const deleteRestockItem = async (id) => {
   await initDatabase();
-  await db.runAsync('DELETE FROM todos WHERE id = ?;', [id]);
+  await db.runAsync('DELETE FROM restock_items WHERE id = ?;', [id]);
 };

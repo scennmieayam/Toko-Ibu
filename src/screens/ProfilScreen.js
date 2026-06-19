@@ -14,7 +14,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import ScreenHeader from '../components/ScreenHeader';
 import { getStoreProfile, saveStoreProfile } from '../utils/storage';
 
-export default function ProfilScreen() {
+export default function ProfilScreen({ navigation }) {
   const [name, setName] = useState('');
   const [businessType, setBusinessType] = useState('');
   const [address, setAddress] = useState('');
@@ -56,7 +56,11 @@ export default function ProfilScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScreenHeader title="Profil" subtitle={name ? `Identitas ${name}` : 'Identitas UMKM'} />
+      <ScreenHeader
+        title="Profil"
+        subtitle={name ? `Identitas ${name}` : 'Identitas UMKM'}
+        onBack={() => navigation.goBack()}
+      />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.summaryCard}>
           <View style={styles.storeIcon}>
@@ -135,7 +139,7 @@ const styles = StyleSheet.create({
   },
   summaryCard: {
     backgroundColor: '#fff',
-    borderRadius: 10,
+    borderRadius: 8,
     padding: 16,
     borderWidth: 1,
     borderColor: '#f0f0f0',
@@ -167,7 +171,7 @@ const styles = StyleSheet.create({
   },
   formCard: {
     backgroundColor: '#fff',
-    borderRadius: 10,
+    borderRadius: 8,
     padding: 16,
     borderWidth: 1,
     borderColor: '#f0f0f0',
@@ -212,7 +216,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#EFF6FF',
     borderWidth: 1,
     borderColor: '#BFDBFE',
-    borderRadius: 10,
+    borderRadius: 8,
     padding: 14,
     marginTop: 12,
   },

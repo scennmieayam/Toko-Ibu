@@ -28,10 +28,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#F7F9FC',
     paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight || 0 : 0,
     paddingHorizontal: 16,
-    paddingBottom: 12,
+    paddingBottom: 10,
   },
   row: {
-    minHeight: 48,
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    fontSize: 22,
+    fontSize: 21,
     fontWeight: '800',
     color: '#111827',
   },

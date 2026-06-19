@@ -10,6 +10,7 @@ import { useCart } from '../context/CartContext';
 import { getBluetoothPrinters, printReceiptToBluetooth } from '../utils/receiptPrinter';
 import { buildReceiptText } from '../utils/receipt';
 import ReceiptPreview from '../components/ReceiptPreview';
+import ScreenHeader from '../components/ScreenHeader';
 
 export default function CheckoutScreen({ navigation }) {
   const { cart, totalHarga, totalItem, incrementInCart, decrementFromCart, removeFromCart, clearCart } = useCart();
@@ -116,6 +117,11 @@ export default function CheckoutScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
+      <ScreenHeader
+        title="Pembayaran"
+        subtitle={`${totalItem} item siap dibayar`}
+        onBack={() => navigation.goBack()}
+      />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior="padding"
@@ -139,16 +145,15 @@ export default function CheckoutScreen({ navigation }) {
               <View style={styles.itemInfo}>
                 <Text style={styles.itemName} numberOfLines={1}>{item.namaBarang}</Text>
                 <Text style={styles.itemPrice}>{formatRupiah(item.harga)} / item</Text>
-                <Text style={styles.itemStok}>Sisa stok: {item.sisaStok}</Text>
                 <Text style={styles.itemSubTotal}>{formatRupiah(item.qty * item.harga)}</Text>
               </View>
               <View style={styles.qtyControls}>
                 <TouchableOpacity style={styles.qtyBtn} onPress={() => decrementFromCart(item.id)}>
-                  <Ionicons name="remove" size={18} color="#1E88E5" />
+                  <Ionicons name="remove" size={18} color="#2563EB" />
                 </TouchableOpacity>
                 <Text style={styles.qtyText}>{item.qty}</Text>
                 <TouchableOpacity style={styles.qtyBtn} onPress={() => incrementInCart(item.id)}>
-                  <Ionicons name="add" size={18} color="#1E88E5" />
+                  <Ionicons name="add" size={18} color="#2563EB" />
                 </TouchableOpacity>
                 <TouchableOpacity style={styles.deleteBtn} onPress={() => removeFromCart(item.id)}>
                   <Ionicons name="trash-outline" size={18} color="#F44336" />
@@ -181,7 +186,7 @@ export default function CheckoutScreen({ navigation }) {
       </KeyboardAvoidingView>
 
       {/* Modal Struk Berhasil */}
-      <Modal animationType="slide" transparent={true} visible={modalVisible} onRequestClose={() => {}}>
+      <Modal animationType="none" transparent={true} visible={modalVisible} onRequestClose={() => {}}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
@@ -211,7 +216,7 @@ export default function CheckoutScreen({ navigation }) {
                 </TouchableOpacity>
 
                 <TouchableOpacity style={styles.shareBtn} onPress={handleShareReceipt}>
-                  <Ionicons name="share-social-outline" size={20} color="#1E88E5" />
+                  <Ionicons name="share-social-outline" size={20} color="#2563EB" />
                   <Text style={styles.shareBtnText}>Bagikan Struk</Text>
                 </TouchableOpacity>
 
@@ -235,7 +240,7 @@ export default function CheckoutScreen({ navigation }) {
                 style={styles.printerItem}
                 onPress={() => handleSelectPrinter(printer)}
               >
-                <Ionicons name="print-outline" size={22} color="#1E88E5" />
+                <Ionicons name="print-outline" size={22} color="#2563EB" />
                 <View style={styles.printerInfo}>
                   <Text style={styles.printerName}>{printer.device_name || 'Printer Bluetooth'}</Text>
                   <Text style={styles.printerAddress}>{printer.inner_mac_address}</Text>
@@ -255,15 +260,15 @@ export default function CheckoutScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F7FA',
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
+    backgroundColor: '#F7F9FC',
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
     color: '#333',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingTop: 10,
+    paddingBottom: 10,
   },
   listContent: {
     paddingBottom: 8,
@@ -272,16 +277,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     marginHorizontal: 16,
     marginBottom: 8,
-    borderRadius: 10,
-    padding: 14,
+    borderRadius: 8,
+    padding: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
   },
   itemInfo: {
     flex: 1,
@@ -295,19 +297,13 @@ const styles = StyleSheet.create({
   },
   itemPrice: {
     fontSize: 12,
-    color: '#999',
-    marginBottom: 2,
-  },
-  itemStok: {
-    fontSize: 12,
-    color: '#F57C00',
-    fontWeight: '600',
+    color: '#6B7280',
     marginBottom: 2,
   },
   itemSubTotal: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#4CAF50',
+    fontWeight: '800',
+    color: '#15803D',
   },
   qtyControls: {
     flexDirection: 'row',
@@ -315,7 +311,7 @@ const styles = StyleSheet.create({
   },
   qtyBtn: {
     width: 30, height: 30, borderRadius: 15,
-    borderWidth: 1.5, borderColor: '#1E88E5',
+    borderWidth: 1.5, borderColor: '#2563EB',
     justifyContent: 'center', alignItems: 'center', marginHorizontal: 2,
   },
   qtyText: {
@@ -331,17 +327,16 @@ const styles = StyleSheet.create({
   emptyText: { color: '#ccc', fontSize: 16, marginTop: 8 },
   paymentSection: {
     padding: 20, backgroundColor: '#fff',
-    borderTopLeftRadius: 20, borderTopRightRadius: 20,
-    elevation: 12, shadowColor: '#000',
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.1, shadowRadius: 5,
+    borderTopLeftRadius: 16, borderTopRightRadius: 16,
+    borderTopWidth: 1,
+    borderColor: '#E5E7EB',
   },
   totalRow: {
     flexDirection: 'row', justifyContent: 'space-between',
     alignItems: 'center', marginBottom: 16,
   },
   totalText: { fontSize: 16, color: '#666' },
-  totalValue: { fontSize: 22, fontWeight: 'bold', color: '#1E88E5' },
+  totalValue: { fontSize: 22, fontWeight: 'bold', color: '#111827' },
   label: { fontSize: 13, color: '#333', marginBottom: 8, fontWeight: '600' },
   input: {
     borderWidth: 1, borderColor: '#ddd', borderRadius: 8,
@@ -349,7 +344,7 @@ const styles = StyleSheet.create({
     color: '#000', marginBottom: 16,
   },
   payBtn: {
-    backgroundColor: '#4CAF50', padding: 16,
+    backgroundColor: '#16A34A', padding: 16,
     borderRadius: 8, alignItems: 'center',
   },
   payBtnText: { color: '#fff', fontSize: 17, fontWeight: 'bold' },
@@ -360,8 +355,8 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: '#fff', borderTopLeftRadius: 20,
-    borderTopRightRadius: 20, maxHeight: '92%', padding: 20,
+    backgroundColor: '#fff', borderTopLeftRadius: 16,
+    borderTopRightRadius: 16, maxHeight: '92%', padding: 18,
   },
   modalHeader: {
     flexDirection: 'row', justifyContent: 'space-between',
@@ -379,7 +374,7 @@ const styles = StyleSheet.create({
     fontSize: 28, fontWeight: 'bold', color: '#4CAF50', marginTop: 2,
   },
   printBtn: {
-    backgroundColor: '#1E88E5', paddingVertical: 13, borderRadius: 8,
+    backgroundColor: '#2563EB', paddingVertical: 13, borderRadius: 8,
     marginTop: 16, width: '100%', alignItems: 'center',
     justifyContent: 'center', flexDirection: 'row',
   },
@@ -389,7 +384,7 @@ const styles = StyleSheet.create({
     paddingVertical: 13, borderRadius: 8, marginTop: 10, width: '100%',
     alignItems: 'center', justifyContent: 'center', flexDirection: 'row',
   },
-  shareBtnText: { color: '#1E88E5', fontSize: 16, fontWeight: 'bold', marginLeft: 8 },
+  shareBtnText: { color: '#2563EB', fontSize: 16, fontWeight: 'bold', marginLeft: 8 },
   doneBtn: {
     backgroundColor: '#4CAF50', paddingVertical: 13, borderRadius: 8,
     marginTop: 10, marginBottom: 8, width: '100%', alignItems: 'center',

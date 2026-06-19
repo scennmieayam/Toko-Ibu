@@ -12,7 +12,6 @@ import CheckoutScreen from './src/screens/CheckoutScreen';
 import StokScreen from './src/screens/StokScreen';
 import FormProdukScreen from './src/screens/FormProdukScreen';
 import RiwayatScreen from './src/screens/RiwayatScreen';
-import TodoScreen from './src/screens/TodoScreen';
 import LaporanScreen from './src/screens/LaporanScreen';
 import ProfilScreen from './src/screens/ProfilScreen';
 
@@ -48,15 +47,6 @@ function RiwayatStack() {
   );
 }
 
-//stack navigasi to-do
-function TodoStack() {
-  return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="TodoMain" component={TodoScreen} />
-    </Stack.Navigator>
-  );
-}
-
 //stack navigasi laporan
 function LaporanStack() {
   return (
@@ -67,11 +57,47 @@ function LaporanStack() {
 }
 
 //stack navigasi profil
-function ProfilStack() {
+function MainTabs() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="ProfilMain" component={ProfilScreen} />
-    </Stack.Navigator>
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarIcon: ({ focused, color, size }) => {
+          let iconName;
+
+          if (route.name === 'Kasir') {
+            iconName = focused ? 'calculator' : 'calculator-outline';
+          } else if (route.name === 'Stok') {
+            iconName = focused ? 'cube' : 'cube-outline';
+          } else if (route.name === 'Riwayat') {
+            iconName = focused ? 'receipt' : 'receipt-outline';
+          } else if (route.name === 'Laporan') {
+            iconName = focused ? 'bar-chart' : 'bar-chart-outline';
+          }
+
+          return <Ionicons name={iconName} size={size} color={color} />;
+        },
+        tabBarActiveTintColor: '#2563EB',
+        tabBarInactiveTintColor: '#9CA3AF',
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: '700',
+          marginTop: 2,
+        },
+        tabBarStyle: {
+          backgroundColor: '#fff',
+          borderTopColor: '#E5E7EB',
+          paddingBottom: Platform.OS === 'android' ? 24 : 18,
+          paddingTop: 7,
+          height: Platform.OS === 'android' ? 88 : 82,
+        },
+      })}
+    >
+      <Tab.Screen name="Kasir" component={KasirStack} />
+      <Tab.Screen name="Stok" component={StokStack} />
+      <Tab.Screen name="Riwayat" component={RiwayatStack} />
+      <Tab.Screen name="Laporan" component={LaporanStack} />
+    </Tab.Navigator>
   );
 }
 
@@ -79,46 +105,10 @@ export default function App() {
   return (
     <CartProvider>
       <NavigationContainer>
-        <Tab.Navigator
-          screenOptions={({ route }) => ({
-            headerShown: false,
-            tabBarIcon: ({ focused, color, size }) => {
-              let iconName;
-
-              if (route.name === 'Kasir') {
-                iconName = focused ? 'calculator' : 'calculator-outline';
-              } else if (route.name === 'Stok Barang') {
-                iconName = focused ? 'cube' : 'cube-outline';
-              } else if (route.name === 'Riwayat') {
-                iconName = focused ? 'receipt' : 'receipt-outline';
-              } else if (route.name === 'To-Do') {
-                iconName = focused ? 'checkbox' : 'checkbox-outline';
-              } else if (route.name === 'Laporan') {
-                iconName = focused ? 'bar-chart' : 'bar-chart-outline';
-              } else if (route.name === 'Profil') {
-                iconName = focused ? 'person-circle' : 'person-circle-outline';
-              }
-
-              return <Ionicons name={iconName} size={size} color={color} />;
-            },
-            tabBarActiveTintColor: '#2563EB',
-            tabBarInactiveTintColor: '#9CA3AF',
-            tabBarStyle: {
-              backgroundColor: '#fff',
-              borderTopColor: '#E5E7EB',
-              paddingBottom: Platform.OS === 'android' ? 26 : 20,
-              paddingTop: 8,
-              height: Platform.OS === 'android' ? 94 : 86,
-            }
-          })}
-        >
-          <Tab.Screen name="Kasir" component={KasirStack} />
-          <Tab.Screen name="Stok Barang" component={StokStack} />
-          <Tab.Screen name="Riwayat" component={RiwayatStack} />
-          <Tab.Screen name="Laporan" component={LaporanStack} />
-          <Tab.Screen name="To-Do" component={TodoStack} />
-          <Tab.Screen name="Profil" component={ProfilStack} />
-        </Tab.Navigator>
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="MainTabs" component={MainTabs} />
+          <Stack.Screen name="Profil" component={ProfilScreen} />
+        </Stack.Navigator>
       </NavigationContainer>
     </CartProvider>
   );

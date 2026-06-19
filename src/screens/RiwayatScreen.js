@@ -5,6 +5,7 @@ import { getStoreProfile, loadHistory, saveHistory } from '../utils/storage';
 import { useIsFocused } from '@react-navigation/native';
 import ReceiptPreview from '../components/ReceiptPreview';
 import ScreenHeader from '../components/ScreenHeader';
+import ProfileHeaderButton from '../components/ProfileHeaderButton';
 import { getBluetoothPrinters, printReceiptToBluetooth } from '../utils/receiptPrinter';
 import { buildReceiptText, formatReceiptNumber } from '../utils/receipt';
 
@@ -14,7 +15,7 @@ const HISTORY_FILTERS = [
   { key: 'all', label: 'Semua' },
 ];
 
-export default function RiwayatScreen() {
+export default function RiwayatScreen({ navigation }) {
   const [history, setHistory] = useState([]);
   const [selectedTransaction, setSelectedTransaction] = useState(null);
   const [modalVisible, setModalVisible] = useState(false);
@@ -141,7 +142,11 @@ export default function RiwayatScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScreenHeader title="Riwayat" subtitle="Transaksi dan cetak ulang struk" />
+      <ScreenHeader
+        title="Riwayat"
+        subtitle="Transaksi dan cetak ulang struk"
+        rightAction={<ProfileHeaderButton navigation={navigation} />}
+      />
       <FlatList
         data={filteredHistory}
         keyExtractor={(item) => item.id}
@@ -290,7 +295,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingTop: 10,
+    paddingBottom: 12,
   },
   title: {
     fontSize: 18,
@@ -310,7 +316,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderWidth: 1,
     borderColor: '#E5E7EB',
-    borderRadius: 18,
+    borderRadius: 8,
     paddingHorizontal: 13,
     paddingVertical: 8,
     marginRight: 8,
@@ -331,7 +337,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     marginHorizontal: 16,
     marginBottom: 10,
-    borderRadius: 10,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: '#E5E7EB',
     flexDirection: 'row',
@@ -362,7 +368,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     marginHorizontal: 16,
     marginBottom: 12,
-    borderRadius: 10,
+    borderRadius: 8,
     padding: 16,
     borderWidth: 1,
     borderColor: '#f0f0f0',
