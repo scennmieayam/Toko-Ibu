@@ -5,7 +5,7 @@ import { getStoreProfile, loadHistory, saveHistory } from '../utils/storage';
 import { useIsFocused } from '@react-navigation/native';
 import ReceiptPreview from '../components/ReceiptPreview';
 import ScreenHeader from '../components/ScreenHeader';
-import ProfileHeaderButton from '../components/ProfileHeaderButton';
+import { colors } from '../utils/theme';
 import { getBluetoothPrinters, printReceiptToBluetooth } from '../utils/receiptPrinter';
 import { buildReceiptText, formatReceiptNumber } from '../utils/receipt';
 
@@ -143,9 +143,7 @@ export default function RiwayatScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container}>
       <ScreenHeader
-        title="Riwayat"
-        subtitle="Transaksi dan cetak ulang struk"
-        rightAction={<ProfileHeaderButton navigation={navigation} />}
+        title="Riwayat Transaksi"
       />
       <FlatList
         data={filteredHistory}
@@ -153,7 +151,7 @@ export default function RiwayatScreen({ navigation }) {
         ListHeaderComponent={
           <View>
             <View style={styles.header}>
-              <Text style={styles.title}>Transaksi</Text>
+              <View />
               {history.length > 0 && (
                 <TouchableOpacity onPress={clearHistory}>
                   <Text style={styles.clearText}>Hapus Semua</Text>
@@ -201,14 +199,14 @@ export default function RiwayatScreen({ navigation }) {
         }
         renderItem={({ item }) => (
           <TouchableOpacity style={styles.card} onPress={() => openReceipt(item)}>
-            <View style={styles.cardHeader}>
-              <Text style={styles.date}>{formatDate(item.date)}</Text>
-              <Text style={styles.total}>{formatRupiah(item.totalHarga)}</Text>
+            <View style={styles.receiptIcon}>
+              <Ionicons name="cart-outline" size={22} color={colors.primary} />
             </View>
-            <View style={styles.cardBody}>
-              <Text style={styles.itemsInfo}>Struk #{formatReceiptNumber(item.id)} - {item.totalItem} item</Text>
-              <Ionicons name="chevron-forward" size={20} color="#999" />
+            <View style={styles.transactionInfo}>
+              <Text style={styles.invoice}>{formatReceiptNumber(item.id)}</Text>
+              <Text style={styles.date}>{formatDate(item.date)} - {item.totalItem} item</Text>
             </View>
+            <Text style={styles.total}>{formatRupiah(item.totalHarga)}</Text>
           </TouchableOpacity>
         )}
         contentContainerStyle={styles.listContent}
@@ -288,15 +286,15 @@ export default function RiwayatScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F9FC',
+    backgroundColor: colors.bg,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 12,
+    paddingTop: 8,
+    paddingBottom: 8,
   },
   title: {
     fontSize: 18,
@@ -304,42 +302,44 @@ const styles = StyleSheet.create({
     color: '#333',
   },
   clearText: {
-    color: '#F44336',
+    color: colors.danger,
     fontWeight: 'bold',
   },
   filterRow: {
     flexDirection: 'row',
-    paddingHorizontal: 16,
+    backgroundColor: colors.surface,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginHorizontal: 14,
     marginBottom: 10,
+    padding: 3,
   },
   filterChip: {
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    borderRadius: 8,
-    paddingHorizontal: 13,
+    flex: 1,
     paddingVertical: 8,
-    marginRight: 8,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   filterChipActive: {
-    backgroundColor: '#2563EB',
-    borderColor: '#2563EB',
+    backgroundColor: colors.primary,
   },
   filterText: {
-    color: '#4B5563',
-    fontWeight: '700',
-    fontSize: 13,
+    color: colors.primaryDark,
+    fontWeight: '900',
+    fontSize: 12,
   },
   filterTextActive: {
     color: '#fff',
   },
   searchContainer: {
-    backgroundColor: '#fff',
-    marginHorizontal: 16,
-    marginBottom: 10,
-    borderRadius: 8,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.border,
+    marginHorizontal: 14,
+    marginBottom: 10,
+    borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     paddingVertical: 10,
     marginHorizontal: 8,
-    color: '#333',
+    color: colors.text,
   },
   listContent: {
     paddingBottom: 20,
@@ -365,39 +365,43 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   card: {
-    backgroundColor: '#fff',
-    marginHorizontal: 16,
-    marginBottom: 12,
-    borderRadius: 8,
-    padding: 16,
+    backgroundColor: colors.surface,
+    marginHorizontal: 14,
+    marginBottom: 10,
+    borderRadius: 12,
+    padding: 12,
     borderWidth: 1,
-    borderColor: '#f0f0f0',
-  },
-  cardHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 8,
+    alignItems: 'center',
+    borderColor: colors.border,
+  },
+  receiptIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 11,
+  },
+  transactionInfo: {
+    flex: 1,
+    marginRight: 10,
+  },
+  invoice: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: colors.text,
   },
   date: {
-    fontSize: 14,
-    color: '#666',
+    fontSize: 11,
+    color: colors.primary,
+    marginTop: 2,
   },
   total: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#15803D',
-  },
-  cardBody: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#f0f0f0',
-  },
-  itemsInfo: {
     fontSize: 14,
-    color: '#333',
+    fontWeight: '900',
+    color: colors.text,
   },
   modalOverlay: {
     flex: 1,

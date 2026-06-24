@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import {
   Alert,
+  Image,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -9,16 +10,21 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import ScreenHeader from '../components/ScreenHeader';
+import PhotoSourceMenu from '../components/PhotoSourceMenu';
 import { getStoreProfile, saveStoreProfile } from '../utils/storage';
+import { colors } from '../utils/theme';
 
 export default function ProfilScreen({ navigation }) {
   const [name, setName] = useState('');
   const [businessType, setBusinessType] = useState('');
   const [address, setAddress] = useState('');
+  const [photoUri, setPhotoUri] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [showPhotoMenu, setShowPhotoMenu] = useState(false);
 
   const loadProfile = async () => {
     try {
@@ -26,6 +32,7 @@ export default function ProfilScreen({ navigation }) {
       setName(profile.name);
       setBusinessType(profile.businessType);
       setAddress(profile.address);
+      setPhotoUri(profile.photoUri || '');
     } catch (error) {
       Alert.alert('Error', 'Gagal mengambil profil UMKM.');
     }
@@ -45,7 +52,7 @@ export default function ProfilScreen({ navigation }) {
 
     setIsSaving(true);
     try {
-      await saveStoreProfile({ name, businessType, address });
+      await saveStoreProfile({ name, businessType, address, photoUri });
       Alert.alert('Sukses', 'Profil UMKM berhasil disimpan.');
     } catch (error) {
       Alert.alert('Error', 'Gagal menyimpan profil UMKM.');
@@ -54,22 +61,66 @@ export default function ProfilScreen({ navigation }) {
     }
   };
 
+  const pickImageFromGallery = async () => {
+    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permissionResult.granted) {
+      Alert.alert('Izin Ditolak', 'Aplikasi membutuhkan izin untuk mengakses galeri.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.6,
+    });
+
+    if (!result.canceled) {
+      setPhotoUri(result.assets[0].uri);
+    }
+  };
+
+  const takePhoto = async () => {
+    const permissionResult = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permissionResult.granted) {
+      Alert.alert('Izin Ditolak', 'Aplikasi membutuhkan izin untuk mengakses kamera.');
+      return;
+    }
+
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.6,
+    });
+
+    if (!result.canceled) {
+      setPhotoUri(result.assets[0].uri);
+    }
+  };
+
+  const openPhotoOptions = () => {
+    setShowPhotoMenu(true);
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScreenHeader
-        title="Profil"
-        subtitle={name ? `Identitas ${name}` : 'Identitas UMKM'}
-        onBack={() => navigation.goBack()}
+        title="Profil UMKM"
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.summaryCard}>
-          <View style={styles.storeIcon}>
-            <Ionicons name="storefront-outline" size={28} color="#2563EB" />
-          </View>
-          <View style={styles.summaryInfo}>
-            <Text style={styles.storeName} numberOfLines={1}>{name || 'Nama UMKM'}</Text>
-            <Text style={styles.storeType} numberOfLines={1}>{businessType || 'Jenis usaha'}</Text>
-          </View>
+        <View style={styles.profileHero}>
+          <TouchableOpacity style={styles.storeIcon} onPress={openPhotoOptions} activeOpacity={0.85}>
+            {photoUri ? (
+              <Image source={{ uri: photoUri }} style={styles.profileImage} />
+            ) : (
+              <Ionicons name="storefront-outline" size={42} color="#fff" />
+            )}
+            <View style={styles.cameraBadge}>
+              <Ionicons name="camera" size={14} color="#fff" />
+            </View>
+          </TouchableOpacity>
+          <Text style={styles.storeName} numberOfLines={1}>{name || 'Nama UMKM'}</Text>
+          <Text style={styles.storeType} numberOfLines={1}>{businessType || 'Jenis usaha'}</Text>
         </View>
 
         <View style={styles.formCard}>
@@ -112,18 +163,21 @@ export default function ProfilScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.noteCard}>
-          <Text style={styles.noteTitle}>Dipakai di Struk</Text>
-          <Text style={styles.noteText}>
-            Nama UMKM, jenis usaha, dan alamat akan tampil di preview struk, cetak struk, dan bagikan struk.
-          </Text>
-        </View>
-
         <View style={styles.credit}>
-          <Text style={styles.creditLabel}>Pembuat Aplikasi</Text>
+          <Text style={styles.creditLabel}>Developer</Text>
           <Text style={styles.creditName}>Scendy_STIKOM PGRI Banyuwangi</Text>
         </View>
       </ScrollView>
+
+      <PhotoSourceMenu
+        visible={showPhotoMenu}
+        onClose={() => setShowPhotoMenu(false)}
+        onPickGallery={pickImageFromGallery}
+        onTakePhoto={takePhoto}
+        onRemovePhoto={() => setPhotoUri('')}
+        showRemove={!!photoUri}
+        topOffset={190}
+      />
     </SafeAreaView>
   );
 }
@@ -131,72 +185,79 @@ export default function ProfilScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F9FC',
+    backgroundColor: colors.bg,
   },
   content: {
-    padding: 16,
+    padding: 14,
     paddingBottom: 28,
   },
-  summaryCard: {
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#f0f0f0',
-    flexDirection: 'row',
+  profileHero: {
     alignItems: 'center',
-    marginBottom: 12,
+    paddingTop: 20,
+    paddingBottom: 18,
   },
   storeIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: '#EFF6FF',
+    width: 84,
+    height: 84,
+    borderRadius: 16,
+    backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
+    marginBottom: 12,
+    elevation: 2,
+    overflow: 'visible',
   },
-  summaryInfo: {
-    flex: 1,
+  profileImage: {
+    width: 84,
+    height: 84,
+    borderRadius: 16,
+  },
+  cameraBadge: {
+    position: 'absolute',
+    right: -5,
+    bottom: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.primaryDark,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   storeName: {
     fontSize: 18,
-    fontWeight: '800',
-    color: '#111827',
+    fontWeight: '900',
+    color: colors.text,
   },
   storeType: {
     fontSize: 13,
-    color: '#6B7280',
+    color: colors.primary,
+    fontWeight: '700',
     marginTop: 3,
   },
   formCard: {
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#f0f0f0',
+    backgroundColor: 'transparent',
   },
   label: {
-    fontSize: 14,
-    color: '#333',
+    fontSize: 12,
+    color: colors.text,
     marginBottom: 8,
-    fontWeight: '700',
+    fontWeight: '900',
   },
   input: {
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
+    borderColor: colors.border,
     padding: 12,
-    fontSize: 16,
-    backgroundColor: '#fafafa',
-    color: '#000',
+    fontSize: 14,
+    backgroundColor: colors.surface,
+    color: colors.text,
     marginBottom: 16,
   },
   addressInput: {
     minHeight: 86,
   },
   saveButton: {
-    backgroundColor: '#2563EB',
+    backgroundColor: colors.primary,
     paddingVertical: 14,
     borderRadius: 8,
     alignItems: 'center',
@@ -212,35 +273,19 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginLeft: 8,
   },
-  noteCard: {
-    backgroundColor: '#EFF6FF',
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    borderRadius: 8,
-    padding: 14,
-    marginTop: 12,
-  },
-  noteTitle: {
-    color: '#1D4ED8',
-    fontSize: 14,
-    fontWeight: '800',
-    marginBottom: 4,
-  },
-  noteText: {
-    color: '#1E40AF',
-    fontSize: 13,
-    lineHeight: 19,
-  },
   credit: {
     alignItems: 'center',
     marginTop: 22,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: 18,
   },
   creditLabel: {
-    color: '#9CA3AF',
+    color: colors.primary,
     fontSize: 12,
   },
   creditName: {
-    color: '#6B7280',
+    color: colors.text,
     fontSize: 13,
     fontWeight: '700',
     marginTop: 3,

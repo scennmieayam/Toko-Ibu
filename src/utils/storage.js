@@ -7,6 +7,7 @@ export const DEFAULT_STORE_PROFILE = {
   name: 'TOKO IBU',
   businessType: 'GROSIR SEMBAKO DAN BERAS',
   address: 'Perumahan Permata Candi Permai - Kota Wongsorejo',
+  photoUri: '',
 };
 
 const toProduct = (row) => ({
@@ -95,6 +96,10 @@ export const initDatabase = async () => {
   await ensureColumn('products', 'kategori', "kategori TEXT DEFAULT 'Lainnya'");
   await initStoreProfileDefaults();
 
+  // Hapus barang uji coba bawaan jika masih ada di database lokal
+  await db.runAsync("DELETE FROM products WHERE id IN ('1', '2', '3', '4', '5');");
+  await db.runAsync("DELETE FROM restock_items WHERE productId IN ('1', '2', '3', '4', '5');");
+
   const productCount = await db.getFirstAsync('SELECT COUNT(*) AS count FROM products;');
   if ((productCount?.count || 0) === 0) {
     for (const product of initialProducts) {
@@ -113,6 +118,7 @@ export const initStoreProfileDefaults = async () => {
     store_name: DEFAULT_STORE_PROFILE.name,
     store_business_type: DEFAULT_STORE_PROFILE.businessType,
     store_address: DEFAULT_STORE_PROFILE.address,
+    store_photo_uri: DEFAULT_STORE_PROFILE.photoUri,
   };
 
   for (const [key, value] of Object.entries(defaults)) {
@@ -126,7 +132,7 @@ export const initStoreProfileDefaults = async () => {
 export const getStoreProfile = async () => {
   await initDatabase();
   const rows = await db.getAllAsync(
-    "SELECT key, value FROM settings WHERE key IN ('store_name', 'store_business_type', 'store_address');"
+    "SELECT key, value FROM settings WHERE key IN ('store_name', 'store_business_type', 'store_address', 'store_photo_uri');"
   );
   const profile = rows.reduce((acc, row) => ({ ...acc, [row.key]: row.value }), {});
 
@@ -134,6 +140,7 @@ export const getStoreProfile = async () => {
     name: profile.store_name?.trim() || DEFAULT_STORE_PROFILE.name,
     businessType: profile.store_business_type?.trim() || DEFAULT_STORE_PROFILE.businessType,
     address: profile.store_address?.trim() || DEFAULT_STORE_PROFILE.address,
+    photoUri: profile.store_photo_uri?.trim() || DEFAULT_STORE_PROFILE.photoUri,
   };
 };
 
@@ -143,6 +150,7 @@ export const saveStoreProfile = async (profile) => {
     store_name: profile.name?.trim() || DEFAULT_STORE_PROFILE.name,
     store_business_type: profile.businessType?.trim() || DEFAULT_STORE_PROFILE.businessType,
     store_address: profile.address?.trim() || DEFAULT_STORE_PROFILE.address,
+    store_photo_uri: profile.photoUri?.trim() || DEFAULT_STORE_PROFILE.photoUri,
   };
 
   await db.withTransactionAsync(async () => {
@@ -153,6 +161,20 @@ export const saveStoreProfile = async (profile) => {
       );
     }
   });
+};
+
+export const isOnboardingCompleted = async () => {
+  await initDatabase();
+  const row = await db.getFirstAsync('SELECT value FROM settings WHERE key = ?;', ['onboarding_completed']);
+  return row?.value === '1';
+};
+
+export const setOnboardingCompleted = async () => {
+  await initDatabase();
+  await db.runAsync(
+    'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?);',
+    ['onboarding_completed', '1']
+  );
 };
 
 export const loadProducts = async () => {

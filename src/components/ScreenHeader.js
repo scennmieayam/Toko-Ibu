@@ -1,6 +1,7 @@
 import React from 'react';
 import { Platform, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { colors } from '../utils/theme';
 
 export default function ScreenHeader({ title, subtitle, onBack, rightAction }) {
   return (
@@ -8,7 +9,7 @@ export default function ScreenHeader({ title, subtitle, onBack, rightAction }) {
       <View style={styles.row}>
         {onBack ? (
           <TouchableOpacity style={styles.backButton} onPress={onBack}>
-            <Ionicons name="chevron-back" size={24} color="#1F2937" />
+            <Ionicons name="chevron-back" size={24} color={colors.text} />
           </TouchableOpacity>
         ) : null}
 
@@ -25,39 +26,39 @@ export default function ScreenHeader({ title, subtitle, onBack, rightAction }) {
 
 const styles = StyleSheet.create({
   wrapper: {
-    backgroundColor: '#F7F9FC',
+    backgroundColor: colors.surface,
     paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight || 0 : 0,
-    paddingHorizontal: 16,
-    paddingBottom: 10,
+    paddingHorizontal: 14,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
   row: {
-    minHeight: 46,
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'transparent',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 10,
+    marginRight: 8,
   },
   titleContainer: {
     flex: 1,
   },
   title: {
-    fontSize: 21,
-    fontWeight: '800',
-    color: '#111827',
+    fontSize: 18,
+    fontWeight: '900',
+    color: colors.text,
   },
   subtitle: {
-    fontSize: 13,
-    color: '#6B7280',
-    marginTop: 2,
+    fontSize: 12,
+    color: colors.muted,
+    marginTop: 1,
   },
   rightAction: {
     marginLeft: 10,

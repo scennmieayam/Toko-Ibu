@@ -1,36 +1,52 @@
 import React from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { getStockStatus } from '../utils/productMeta';
+import { colors } from '../utils/theme';
 
-const ProductCard = ({ namaBarang, harga, sisaStok, kategori, gambar, onPress, badge, mode = 'kasir' }) => {
+export default function ProductCard({
+  namaBarang,
+  harga,
+  sisaStok,
+  gambar,
+  onPress,
+  badge,
+  mode = 'kasir',
+  showRestockButton = false,
+  onRestock,
+}) {
   const stockStatus = getStockStatus(sisaStok);
   const showStockMeta = mode === 'stok';
 
-  //format harga ke rupiah
-  const formatRupiah = (angka) => {
-    return 'Rp ' + angka.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  };
+  const formatRupiah = (angka) => (
+    'Rp ' + (Number(angka) || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  );
 
   return (
-    <TouchableOpacity 
-      style={[styles.card, badge > 0 && styles.cardActive]} 
+    <TouchableOpacity
+      style={[styles.card, badge > 0 && styles.cardActive]}
       onPress={onPress}
-      activeOpacity={0.8}
+      activeOpacity={0.82}
     >
       <View>
-        <Image source={{ uri: gambar }} style={styles.image} />
-        {badge > 0 && (
+        {gambar ? (
+          <Image source={{ uri: gambar }} style={styles.image} />
+        ) : (
+          <View style={styles.imageFallback}>
+            <Ionicons name="cube-outline" size={23} color={colors.primary} />
+          </View>
+        )}
+        {badge > 0 ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{badge}</Text>
           </View>
-        )}
+        ) : null}
       </View>
+
       <View style={styles.infoContainer}>
-        <Text style={styles.title} numberOfLines={2}>{namaBarang}</Text>
-        <Text style={styles.price}>{formatRupiah(harga)}</Text>
+        <Text style={styles.title} numberOfLines={1}>{namaBarang}</Text>
         {showStockMeta ? (
           <View style={styles.metaRow}>
-            <Text style={styles.categoryPill}>{kategori || 'Lainnya'}</Text>
             <Text
               style={[
                 styles.stockPill,
@@ -39,80 +55,124 @@ const ProductCard = ({ namaBarang, harga, sisaStok, kategori, gambar, onPress, b
             >
               {stockStatus.label}
             </Text>
+            <Text style={styles.price}>{formatRupiah(harga)}</Text>
           </View>
-        ) : null}
+        ) : (
+          <Text style={styles.priceStandalone}>{formatRupiah(harga)}</Text>
+        )}
       </View>
+
+      {showStockMeta ? (
+        <View style={styles.rightActions}>
+          {showRestockButton ? (
+            <TouchableOpacity
+              style={styles.buyButton}
+              onPress={(event) => {
+                event.stopPropagation?.();
+                onRestock?.();
+              }}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="bag-handle-outline" size={13} color={colors.primaryDark} />
+              <Text style={styles.buyText}>Beli</Text>
+            </TouchableOpacity>
+          ) : null}
+          <Ionicons name="chevron-forward" size={16} color={colors.muted} />
+        </View>
+      ) : null}
     </TouchableOpacity>
   );
-};
+}
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    marginVertical: 5,
-    marginHorizontal: 16,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    marginVertical: 4,
+    marginHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 9,
+    padding: 10,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.border,
   },
   image: {
-    width: 62,
-    height: 62,
-    borderRadius: 8,
-    backgroundColor: '#f0f0f0',
+    width: 56,
+    height: 56,
+    borderRadius: 12,
+    backgroundColor: colors.blueSoft,
+  },
+  imageFallback: {
+    width: 56,
+    height: 56,
+    borderRadius: 12,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   infoContainer: {
     flex: 1,
-    marginLeft: 16,
+    marginLeft: 11,
     justifyContent: 'center',
   },
   title: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#111827',
-    marginBottom: 4,
+    fontSize: 14,
+    fontWeight: '900',
+    color: colors.text,
   },
-  price: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#15803D',
+  priceStandalone: {
+    color: colors.primary,
+    fontSize: 13,
+    fontWeight: '900',
+    marginTop: 4,
   },
   metaRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginTop: 7,
-  },
-  categoryPill: {
-    backgroundColor: '#F3F4F6',
-    color: '#4B5563',
-    fontSize: 12,
-    fontWeight: '700',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    marginRight: 6,
-    marginBottom: 4,
+    alignItems: 'center',
+    marginTop: 5,
   },
   stockPill: {
-    fontSize: 12,
-    fontWeight: '800',
-    paddingHorizontal: 8,
+    fontSize: 10,
+    fontWeight: '900',
+    paddingHorizontal: 7,
     paddingVertical: 3,
-    borderRadius: 6,
-    marginBottom: 4,
+    borderRadius: 7,
+  },
+  price: {
+    color: colors.primary,
+    fontSize: 11,
+    fontWeight: '900',
+    marginLeft: 7,
+  },
+  rightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginLeft: 8,
+  },
+  buyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.primarySoft,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginRight: 8,
+  },
+  buyText: {
+    color: colors.primaryDark,
+    fontSize: 11,
+    fontWeight: '900',
+    marginLeft: 4,
   },
   cardActive: {
     borderWidth: 1.5,
-    borderColor: '#2563EB',
+    borderColor: colors.primary,
   },
   badge: {
     position: 'absolute',
     top: -6,
     right: -6,
-    backgroundColor: '#2563EB',
+    backgroundColor: colors.primary,
     borderRadius: 10,
     minWidth: 20,
     height: 20,
@@ -126,5 +186,3 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 });
-
-export default ProductCard;

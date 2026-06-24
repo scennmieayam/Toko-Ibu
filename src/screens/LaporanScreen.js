@@ -4,7 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { getMonthlySalesReport, getSalesReport } from '../utils/storage';
 import ScreenHeader from '../components/ScreenHeader';
-import ProfileHeaderButton from '../components/ProfileHeaderButton';
+import EmptyState from '../components/EmptyState';
+import { colors } from '../utils/theme';
 
 export default function LaporanScreen({ navigation }) {
   const currentDate = new Date();
@@ -115,17 +116,20 @@ export default function LaporanScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container}>
       <ScreenHeader
-        title="Laporan"
-        subtitle="Pantau omzet, modal, dan laba toko"
-        rightAction={<ProfileHeaderButton navigation={navigation} />}
+        title="Laporan Pendapatan"
       />
       <FlatList
         data={report.monthly.products}
         keyExtractor={(item) => item.namaBarang}
         ListHeaderComponent={
           <View>
-            <Text style={styles.title}>Ringkasan Pendapatan</Text>
-            <SummaryCard title="Hari Ini" data={report.today} />
+            <View style={styles.heroCard}>
+              <Text style={styles.heroLabel}>Omzet Hari Ini</Text>
+              <Text style={styles.heroValue}>{formatRupiah(report.today.omzet)}</Text>
+              <Text style={styles.heroMeta}>
+                {report.today.totalTransaksi} transaksi   {report.today.totalItem} item terjual
+              </Text>
+            </View>
             <View style={styles.periodHeader}>
               <TouchableOpacity style={styles.periodButton} onPress={() => changeMonth(-1)}>
                 <Ionicons name="chevron-back" size={22} color="#2563EB" />
@@ -167,10 +171,7 @@ export default function LaporanScreen({ navigation }) {
           </View>
         }
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Ionicons name="bar-chart-outline" size={60} color="#ccc" />
-            <Text style={styles.emptyText}>Belum ada data penjualan</Text>
-          </View>
+          <EmptyState icon="bar-chart-outline" title="Belum ada data penjualan" />
         }
         renderItem={({ item }) => (
           <View style={styles.productCard}>
@@ -193,42 +194,58 @@ export default function LaporanScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F9FC',
+    backgroundColor: colors.bg,
   },
   content: {
-    padding: 16,
+    padding: 14,
     paddingBottom: 24,
   },
-  title: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#333',
+  heroCard: {
+    backgroundColor: colors.primary,
+    borderRadius: 12,
+    padding: 16,
     marginBottom: 12,
   },
+  heroLabel: {
+    color: '#EAF2FB',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  heroValue: {
+    color: '#fff',
+    fontSize: 25,
+    fontWeight: '900',
+    marginTop: 4,
+  },
+  heroMeta: {
+    color: '#EAF2FB',
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 12,
+  },
   summaryCard: {
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#f0f0f0',
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    padding: 0,
+    borderWidth: 0,
     marginBottom: 12,
   },
   periodHeader: {
-    backgroundColor: '#fff',
-    borderRadius: 8,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#f0f0f0',
-    padding: 12,
+    borderColor: colors.border,
     marginBottom: 12,
+    padding: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   periodButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: '#EFF6FF',
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -238,48 +255,48 @@ const styles = StyleSheet.create({
     marginHorizontal: 10,
   },
   periodLabel: {
-    fontSize: 12,
-    color: '#777',
-    marginBottom: 2,
+    display: 'none',
   },
   periodTitle: {
-    fontSize: 17,
-    fontWeight: 'bold',
-    color: '#333',
+    fontSize: 14,
+    fontWeight: '900',
+    color: colors.text,
   },
   summaryTitle: {
-    fontSize: 17,
-    fontWeight: 'bold',
-    color: '#2563EB',
-    marginBottom: 12,
+    display: 'none',
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    marginHorizontal: -4,
+    justifyContent: 'space-between',
   },
   metric: {
-    width: '50%',
-    padding: 4,
-    marginBottom: 6,
+    width: '48.5%',
+    padding: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    marginBottom: 10,
   },
   metricLabel: {
-    color: '#777',
+    color: colors.text,
     fontSize: 12,
-    marginBottom: 2,
+    fontWeight: '800',
+    marginBottom: 5,
   },
   metricValue: {
-    color: '#333',
-    fontSize: 15,
-    fontWeight: 'bold',
+    color: colors.primary,
+    fontSize: 14,
+    fontWeight: '900',
   },
   profitText: {
     color: '#15803D',
   },
   sectionTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
+    fontWeight: '900',
+    color: colors.text,
     marginTop: 8,
     marginBottom: 10,
   },
@@ -287,12 +304,12 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   highlightCard: {
-    backgroundColor: '#fff',
-    borderRadius: 8,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: '#f0f0f0',
+    borderColor: colors.border,
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -300,7 +317,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#EFF6FF',
+    backgroundColor: colors.primarySoft,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -309,15 +326,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   highlightTitle: {
-    color: '#6B7280',
-    fontSize: 12,
+    color: colors.primary,
+    fontSize: 11,
     fontWeight: '700',
     marginBottom: 2,
   },
   highlightName: {
-    color: '#111827',
+    color: colors.text,
     fontSize: 15,
-    fontWeight: 'bold',
+    fontWeight: '900',
   },
   highlightValue: {
     color: '#15803D',
@@ -326,12 +343,12 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   productCard: {
-    backgroundColor: '#fff',
-    borderRadius: 8,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: '#f0f0f0',
+    borderColor: colors.border,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -343,7 +360,7 @@ const styles = StyleSheet.create({
   productName: {
     fontSize: 15,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
   },
   productQty: {
     color: '#777',
@@ -363,14 +380,5 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 12,
     marginTop: 3,
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    padding: 40,
-  },
-  emptyText: {
-    color: '#999',
-    fontSize: 16,
-    marginTop: 10,
   },
 });

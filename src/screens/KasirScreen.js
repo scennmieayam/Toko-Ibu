@@ -1,16 +1,18 @@
 import React, { useState, useCallback, useRef } from 'react';
-import { View, Text, FlatList, StyleSheet, TouchableOpacity, SafeAreaView, Alert, TextInput } from 'react-native';
+import { View, Text, FlatList, StyleSheet, TouchableOpacity, SafeAreaView, Alert, TextInput, Platform, StatusBar, Image } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import ProductCard from '../components/ProductCard';
-import ScreenHeader from '../components/ScreenHeader';
-import ProfileHeaderButton from '../components/ProfileHeaderButton';
-import { loadProducts } from '../utils/storage';
+import ProductGridCard from '../components/ProductGridCard';
+import EmptyState from '../components/EmptyState';
+import { colors } from '../utils/theme';
+import { getStoreProfile, loadProducts } from '../utils/storage';
 import { useCart } from '../context/CartContext';
 
 export default function KasirScreen({ navigation }) {
   const [products, setProducts] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [storeName, setStoreName] = useState('Toko Ibu');
+  const [profilePhotoUri, setProfilePhotoUri] = useState('');
   const isProcessing = useRef(false);
 
   //ambil cart dan fungsi dari Context (shared state)
@@ -24,8 +26,10 @@ export default function KasirScreen({ navigation }) {
   useFocusEffect(
     useCallback(() => {
       const fetchProducts = async () => {
-        const data = await loadProducts();
+        const [data, profile] = await Promise.all([loadProducts(), getStoreProfile()]);
         setProducts(data);
+        setStoreName(profile.name);
+        setProfilePhotoUri(profile.photoUri || '');
       };
       fetchProducts();
     }, [])
@@ -60,72 +64,104 @@ export default function KasirScreen({ navigation }) {
     navigation.navigate('Checkout');
   };
 
+  const handleOpenProfile = () => {
+    const parentNavigation = navigation.getParent?.();
+    if (parentNavigation) {
+      parentNavigation.navigate('Profil');
+      return;
+    }
+    navigation.navigate('Profil');
+  };
+
   const filteredProducts = products.filter((product) => {
     const keywordMatch = product.namaBarang.toLowerCase().includes(searchQuery.trim().toLowerCase());
     return keywordMatch;
   });
 
+  const todayLabel = new Date().toLocaleDateString('id-ID', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+  const initials = (storeName || 'TI')
+    .split(' ')
+    .filter(Boolean)
+    .map((word) => word[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
     <SafeAreaView style={styles.container}>
-      <ScreenHeader
-        title="Kasir"
-        subtitle="Cari barang, pilih jumlah, lalu bayar"
-        rightAction={<ProfileHeaderButton navigation={navigation} />}
-      />
       <FlatList
+        key="kasir-products-grid-2"
         data={filteredProducts}
         keyExtractor={(item) => item.id}
+        numColumns={2}
+        columnWrapperStyle={styles.gridRow}
         ListHeaderComponent={
-          <View style={styles.searchContainer}>
-            <Ionicons name="search-outline" size={20} color="#777" />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Cari nama barang..."
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              returnKeyType="search"
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity onPress={() => setSearchQuery('')}>
-                <Ionicons name="close-circle" size={20} color="#999" />
+          <View>
+            <View style={styles.header}>
+              <View>
+                <Text style={styles.dateText}>{todayLabel}</Text>
+                <Text style={styles.storeTitle}>{storeName}</Text>
+              </View>
+              <TouchableOpacity
+                style={styles.avatar}
+                onPress={handleOpenProfile}
+                activeOpacity={0.85}
+              >
+                {profilePhotoUri ? (
+                  <Image source={{ uri: profilePhotoUri }} style={styles.avatarImage} />
+                ) : (
+                  <Text style={styles.avatarText}>{initials}</Text>
+                )}
               </TouchableOpacity>
-            )}
+            </View>
+            <View style={styles.searchContainer}>
+              <Ionicons name="search-outline" size={20} color={colors.muted} />
+              <TextInput
+                style={styles.searchInput}
+                placeholder="Cari nama barang..."
+                placeholderTextColor="#94A3B8"
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                returnKeyType="search"
+              />
+              {searchQuery.length > 0 && (
+                <TouchableOpacity onPress={() => setSearchQuery('')}>
+                  <Ionicons name="close-circle" size={20} color="#94A3B8" />
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
         }
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Ionicons name="search-outline" size={56} color="#ccc" />
-            <Text style={styles.emptyText}>Barang tidak ditemukan</Text>
-          </View>
+          <EmptyState icon="search-outline" title="Barang tidak ditemukan" subtitle="Coba pakai kata kunci lain." />
         }
         renderItem={({ item }) => {
-          // Badge sinkron dengan context cart
           const cartItem = cart.find(c => c.id === item.id);
           return (
-            <ProductCard
-              namaBarang={item.namaBarang}
-              harga={item.harga}
-              sisaStok={item.sisaStok}
-              gambar={item.gambar}
+            <ProductGridCard
+              product={item}
               onPress={() => handleAddToCart(item)}
               badge={cartItem ? cartItem.qty : 0}
-              mode="kasir"
             />
           );
         }}
         contentContainerStyle={styles.listContainer}
       />
 
-      {/* Footer: Total & Tombol Bayar */}
-      <View style={styles.footer}>
-        <View style={styles.totalContainer}>
-          <Text style={styles.totalText}>Total Harga:</Text>
-          <Text style={styles.totalValue}>{formatRupiah(totalHarga)}</Text>
-        </View>
-        <TouchableOpacity style={styles.checkoutBtn} onPress={handleCheckout}>
-          <Text style={styles.checkoutBtnText}>Bayar ({totalItem} item)</Text>
+      {totalItem > 0 ? (
+        <TouchableOpacity style={styles.checkoutBar} onPress={handleCheckout} activeOpacity={0.9}>
+          <View style={styles.cartSide}>
+            <Ionicons name="cart-outline" size={21} color="#fff" />
+            <Text style={styles.cartText}>{totalItem} barang</Text>
+          </View>
+          <Text style={styles.checkoutTotal}>{formatRupiah(totalHarga)}</Text>
         </TouchableOpacity>
-      </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -133,78 +169,96 @@ export default function KasirScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F9FC',
+    backgroundColor: colors.bg,
   },
   listContainer: {
-    paddingBottom: 90,
-    paddingTop: 4,
+    paddingHorizontal: 15,
+    paddingBottom: 92,
+    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight || 10 : 8,
+  },
+  gridRow: {
+    justifyContent: 'space-between',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  dateText: {
+    color: colors.text,
+    fontSize: 11,
+    fontWeight: '700',
+    marginBottom: 3,
+    textTransform: 'capitalize',
+  },
+  storeTitle: {
+    color: colors.text,
+    fontSize: 21,
+    fontWeight: '900',
+  },
+  avatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+  },
+  avatarText: {
+    color: '#fff',
+    fontWeight: '900',
+    fontSize: 13,
   },
   searchContainer: {
-    backgroundColor: '#fff',
-    marginHorizontal: 16,
-    marginTop: 2,
-    marginBottom: 7,
-    borderRadius: 8,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.border,
+    marginBottom: 14,
+    borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
   },
   searchInput: {
     flex: 1,
-    fontSize: 16,
-    paddingVertical: 11,
+    fontSize: 14,
+    paddingVertical: 10,
     marginHorizontal: 8,
-    color: '#333',
+    color: colors.text,
   },
-  emptyContainer: {
-    alignItems: 'center',
-    padding: 40,
-    marginTop: 40,
-  },
-  emptyText: {
-    color: '#999',
-    fontSize: 16,
-    marginTop: 10,
-  },
-  footer: {
+  checkoutBar: {
     position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: '#fff',
+    bottom: 16,
+    left: 25,
+    right: 25,
+    backgroundColor: colors.primary,
     flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingTop: 13,
-    paddingBottom: 15,
-    borderTopWidth: 1,
-    borderColor: '#E5E7EB',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'space-between',
     elevation: 2,
   },
-  totalContainer: {
-    flex: 1,
+  cartSide: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  totalText: {
-    fontSize: 13,
-    color: '#666',
-  },
-  totalValue: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#111827',
-  },
-  checkoutBtn: {
-    backgroundColor: '#2563EB',
-    paddingVertical: 12,
-    paddingHorizontal: 22,
-    borderRadius: 8,
-  },
-  checkoutBtnText: {
+  cartText: {
     color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 16,
+    marginLeft: 8,
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  checkoutTotal: {
+    color: '#fff',
+    fontWeight: '900',
+    fontSize: 14,
   },
 });

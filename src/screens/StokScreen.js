@@ -2,7 +2,6 @@ import React, { useCallback, useState } from 'react';
 import {
   Alert,
   FlatList,
-  Modal,
   SafeAreaView,
   StyleSheet,
   Text,
@@ -13,27 +12,29 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import ProductCard from '../components/ProductCard';
+import ProductFormSheet from '../components/ProductFormSheet';
 import ScreenHeader from '../components/ScreenHeader';
-import ProfileHeaderButton from '../components/ProfileHeaderButton';
+import EmptyState from '../components/EmptyState';
+import { colors } from '../utils/theme';
 import {
   addRestockItem,
   completeRestockItem,
+  deleteProduct,
   deleteRestockItem,
   getRestockItems,
   loadProducts,
   updateRestockQty,
+  upsertProduct,
 } from '../utils/storage';
 import { getStockStatus, sortProductsByStockPriority } from '../utils/productMeta';
 
-export default function StokScreen({ navigation }) {
+export default function StokScreen() {
   const [products, setProducts] = useState([]);
   const [restockItems, setRestockItems] = useState([]);
-  const [activeTab, setActiveTab] = useState('barang');
-  const [qtyModalVisible, setQtyModalVisible] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState(null);
-  const [selectedRestock, setSelectedRestock] = useState(null);
-  const [qtyInput, setQtyInput] = useState('1');
+  const [activeTab, setActiveTab] = useState('produk');
   const [searchQuery, setSearchQuery] = useState('');
+  const [formVisible, setFormVisible] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
 
   const fetchData = async () => {
     const [productData, restockData] = await Promise.all([
@@ -50,97 +51,97 @@ export default function StokScreen({ navigation }) {
     }, [])
   );
 
+  const pendingRestockCount = restockItems.filter((item) => Number(item.completed) === 0).length;
   const keyword = searchQuery.trim().toLowerCase();
   const filteredProducts = sortProductsByStockPriority(
     products.filter((product) => product.namaBarang.toLowerCase().includes(keyword))
   );
-  const filteredRestockItems = restockItems.filter((item) =>
-    item.productName.toLowerCase().includes(keyword)
-  );
 
-  const openAddRestockModal = (product) => {
-    setSelectedProduct(product);
-    setSelectedRestock(null);
-    setQtyInput('1');
-    setQtyModalVisible(true);
+  const openAddProduct = () => {
+    setEditingProduct(null);
+    setFormVisible(true);
   };
 
-  const openEditRestockModal = (item) => {
-    setSelectedProduct(null);
-    setSelectedRestock(item);
-    setQtyInput(String(item.qty || 1));
-    setQtyModalVisible(true);
+  const openEditProduct = (product) => {
+    setEditingProduct(product);
+    setFormVisible(true);
   };
 
-  const closeQtyModal = () => {
-    setSelectedProduct(null);
-    setSelectedRestock(null);
-    setQtyInput('1');
-    setQtyModalVisible(false);
+  const closeProductForm = () => {
+    setEditingProduct(null);
+    setFormVisible(false);
   };
 
-  const handleSaveQty = async () => {
-    const qty = parseInt(qtyInput, 10);
-    if (Number.isNaN(qty) || qty <= 0) {
-      Alert.alert('Jumlah Tidak Valid', 'Masukkan jumlah beli minimal 1.');
-      return;
-    }
-
+  const handleSaveProduct = async (data) => {
     try {
-      if (selectedRestock) {
-        await updateRestockQty(selectedRestock.id, qty);
-      } else if (selectedProduct) {
-        await addRestockItem(selectedProduct, qty);
-        setActiveTab('belanja');
-      }
-      closeQtyModal();
+      await upsertProduct({
+        id: editingProduct?.id || Date.now().toString(),
+        ...data,
+        kategori: editingProduct?.kategori || 'Lainnya',
+      });
+      closeProductForm();
       await fetchData();
     } catch (error) {
-      Alert.alert('Error', 'Gagal menyimpan daftar belanja.');
+      Alert.alert('Error', 'Gagal menyimpan barang.');
     }
   };
 
-  const handleCompleteRestock = (item) => {
-    Alert.alert(
-      'Belanja Selesai',
-      `Tambahkan ${item.qty} stok ke ${item.productName}?`,
-      [
-        { text: 'Batal', style: 'cancel' },
-        {
-          text: 'Tambahkan',
-          onPress: async () => {
-            try {
-              await completeRestockItem(item.id);
-              await fetchData();
-            } catch (error) {
-              Alert.alert('Error', 'Gagal menambahkan stok.');
-            }
-          },
-        },
-      ]
-    );
+  const handleDeleteProduct = async (product) => {
+    try {
+      await deleteProduct(product.id);
+      closeProductForm();
+      await fetchData();
+    } catch (error) {
+      Alert.alert('Error', 'Gagal menghapus barang.');
+    }
   };
 
-  const handleDeleteRestock = (item) => {
-    Alert.alert(
-      'Hapus Belanja',
-      `Hapus ${item.productName} dari daftar belanja?`,
-      [
-        { text: 'Batal', style: 'cancel' },
-        {
-          text: 'Hapus',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteRestockItem(item.id);
-              await fetchData();
-            } catch (error) {
-              Alert.alert('Error', 'Gagal menghapus daftar belanja.');
-            }
-          },
-        },
-      ]
+  const handleAddRestock = async (product) => {
+    const existingPending = restockItems.find(
+      (item) => String(item.productId) === String(product.id) && Number(item.completed) === 0
     );
+
+    if (!existingPending) {
+      try {
+        await addRestockItem(product, 1);
+        await fetchData();
+      } catch (error) {
+        Alert.alert('Error', 'Gagal menambahkan daftar belanja.');
+        return;
+      }
+    }
+
+    setActiveTab('belanja');
+  };
+
+  const handleChangeRestockQty = async (item, delta) => {
+    if (Number(item.completed) === 1) return;
+    const nextQty = Math.max(1, (Number(item.qty) || 1) + delta);
+
+    try {
+      await updateRestockQty(item.id, nextQty);
+      await fetchData();
+    } catch (error) {
+      Alert.alert('Error', 'Gagal mengubah jumlah belanja.');
+    }
+  };
+
+  const handleCompleteRestock = async (item) => {
+    try {
+      await completeRestockItem(item.id);
+      await fetchData();
+    } catch (error) {
+      Alert.alert('Error', 'Gagal menambahkan stok.');
+    }
+  };
+
+  const handleDeleteRestock = async (item) => {
+    try {
+      await deleteRestockItem(item.id);
+      await fetchData();
+    } catch (error) {
+      Alert.alert('Error', 'Gagal menghapus daftar belanja.');
+    }
   };
 
   const renderProduct = ({ item }) => {
@@ -148,27 +149,16 @@ export default function StokScreen({ navigation }) {
     const shouldShowRestockButton = stockStatus.key === 'habis' || stockStatus.key === 'menipis';
 
     return (
-      <View style={styles.productWrapper}>
-        <ProductCard
-          namaBarang={item.namaBarang}
-          harga={item.harga}
-          sisaStok={item.sisaStok}
-          kategori={item.kategori}
-          gambar={item.gambar}
-          mode="stok"
-          onPress={() => navigation.navigate('FormProduk', { productToEdit: item })}
-        />
-        {shouldShowRestockButton ? (
-          <TouchableOpacity
-            style={styles.restockButton}
-            onPress={() => openAddRestockModal(item)}
-            activeOpacity={0.85}
-          >
-            <Ionicons name="bag-add-outline" size={17} color="#2563EB" />
-            <Text style={styles.restockButtonText}>Tambah Belanja</Text>
-          </TouchableOpacity>
-        ) : null}
-      </View>
+      <ProductCard
+        namaBarang={item.namaBarang}
+        harga={item.harga}
+        sisaStok={item.sisaStok}
+        gambar={item.gambar}
+        mode="stok"
+        showRestockButton={shouldShowRestockButton}
+        onPress={() => openEditProduct(item)}
+        onRestock={() => handleAddRestock(item)}
+      />
     );
   };
 
@@ -177,36 +167,40 @@ export default function StokScreen({ navigation }) {
 
     return (
       <View style={[styles.restockCard, isCompleted && styles.restockCardDone]}>
-        <TouchableOpacity
-          style={styles.restockInfo}
-          onPress={() => !isCompleted && handleCompleteRestock(item)}
-          activeOpacity={0.8}
-        >
-          <Ionicons
-            name={isCompleted ? 'checkmark-circle' : 'ellipse-outline'}
-            size={28}
-            color={isCompleted ? '#15803D' : '#2563EB'}
-          />
-          <View style={styles.restockTextBlock}>
-            <Text style={[styles.restockName, isCompleted && styles.restockDoneText]} numberOfLines={1}>
-              {item.productName}
-            </Text>
-            <Text style={styles.restockMeta}>
-              Beli {item.qty} item{item.sisaStok !== null && item.sisaStok !== undefined ? ` - Stok sekarang ${item.sisaStok}` : ''}
-            </Text>
-          </View>
-        </TouchableOpacity>
-
-        <View style={styles.restockActions}>
+        <View style={styles.restockInfo}>
+          <Text style={[styles.restockName, isCompleted && styles.restockDoneText]} numberOfLines={1}>
+            {item.productName}
+          </Text>
           {!isCompleted ? (
-            <TouchableOpacity style={styles.iconButton} onPress={() => openEditRestockModal(item)}>
-              <Ionicons name="create-outline" size={20} color="#2563EB" />
-            </TouchableOpacity>
-          ) : null}
-          <TouchableOpacity style={styles.iconButton} onPress={() => handleDeleteRestock(item)}>
-            <Ionicons name="trash-outline" size={20} color="#EF4444" />
-          </TouchableOpacity>
+            <View style={styles.qtyRow}>
+              <TouchableOpacity style={styles.qtyButton} onPress={() => handleChangeRestockQty(item, -1)}>
+                <Ionicons name="remove" size={13} color={colors.primaryDark} />
+              </TouchableOpacity>
+              <Text style={styles.qtyText}>{item.qty}</Text>
+              <TouchableOpacity style={styles.qtyButton} onPress={() => handleChangeRestockQty(item, 1)}>
+                <Ionicons name="add" size={13} color={colors.primaryDark} />
+              </TouchableOpacity>
+              <Text style={styles.qtyUnit}>pcs</Text>
+            </View>
+          ) : (
+            <Text style={styles.completedText}>Selesai ditambahkan ke stok</Text>
+          )}
         </View>
+
+        {!isCompleted ? (
+          <View style={styles.restockActions}>
+            <TouchableOpacity style={styles.doneButton} onPress={() => handleCompleteRestock(item)}>
+              <Ionicons name="checkmark" size={18} color={colors.primaryDark} />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.deleteRestockButton} onPress={() => handleDeleteRestock(item)}>
+              <Ionicons name="trash-outline" size={18} color={colors.danger} />
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <TouchableOpacity style={styles.deleteRestockButton} onPress={() => handleDeleteRestock(item)}>
+            <Ionicons name="trash-outline" size={18} color={colors.danger} />
+          </TouchableOpacity>
+        )}
       </View>
     );
   };
@@ -214,18 +208,22 @@ export default function StokScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container}>
       <ScreenHeader
-        title="Stok"
-        subtitle="Pantau stok dan daftar belanja restock"
-        rightAction={<ProfileHeaderButton navigation={navigation} />}
+        title="Stok Barang"
+        rightAction={
+          <TouchableOpacity style={styles.addHeaderButton} onPress={openAddProduct} activeOpacity={0.85}>
+            <Ionicons name="add" size={17} color="#fff" />
+            <Text style={styles.addHeaderText}>Tambah</Text>
+          </TouchableOpacity>
+        }
       />
 
       <View style={styles.segment}>
         <TouchableOpacity
-          style={[styles.segmentButton, activeTab === 'barang' && styles.segmentButtonActive]}
-          onPress={() => setActiveTab('barang')}
+          style={[styles.segmentButton, activeTab === 'produk' && styles.segmentButtonActive]}
+          onPress={() => setActiveTab('produk')}
           activeOpacity={0.85}
         >
-          <Text style={[styles.segmentText, activeTab === 'barang' && styles.segmentTextActive]}>Barang</Text>
+          <Text style={[styles.segmentText, activeTab === 'produk' && styles.segmentTextActive]}>Produk</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.segmentButton, activeTab === 'belanja' && styles.segmentButtonActive]}
@@ -233,104 +231,65 @@ export default function StokScreen({ navigation }) {
           activeOpacity={0.85}
         >
           <Text style={[styles.segmentText, activeTab === 'belanja' && styles.segmentTextActive]}>
-            Belanja ({restockItems.filter((item) => Number(item.completed) === 0).length})
+            Daftar Belanja{pendingRestockCount > 0 ? ` (${pendingRestockCount})` : ''}
           </Text>
         </TouchableOpacity>
       </View>
 
-      <View style={styles.searchContainer}>
-        <Ionicons name="search-outline" size={19} color="#777" />
-        <TextInput
-          style={styles.searchInput}
-          placeholder={activeTab === 'barang' ? 'Cari nama barang...' : 'Cari daftar belanja...'}
-          placeholderTextColor="#999"
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          returnKeyType="search"
-        />
-        {searchQuery.length > 0 ? (
-          <TouchableOpacity onPress={() => setSearchQuery('')}>
-            <Ionicons name="close-circle" size={20} color="#999" />
-          </TouchableOpacity>
-        ) : null}
-      </View>
-
-      {activeTab === 'barang' ? (
-        <>
-          <FlatList
-            data={filteredProducts}
-            keyExtractor={(item) => item.id}
-            ListEmptyComponent={
-              <View style={styles.emptyContainer}>
-                <Ionicons name="cube-outline" size={56} color="#ccc" />
-                <Text style={styles.emptyText}>
-                  {products.length === 0 ? 'Belum ada barang' : 'Barang tidak ditemukan'}
-                </Text>
-              </View>
-            }
-            renderItem={renderProduct}
-            contentContainerStyle={styles.listContainer}
+      {activeTab === 'produk' ? (
+        <View style={styles.searchContainer}>
+          <Ionicons name="search-outline" size={18} color={colors.muted} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Cari barang..."
+            placeholderTextColor={colors.muted}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            returnKeyType="search"
           />
+          {searchQuery.length > 0 ? (
+            <TouchableOpacity onPress={() => setSearchQuery('')}>
+              <Ionicons name="close-circle" size={20} color={colors.muted} />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
 
-          <TouchableOpacity
-            style={styles.fab}
-            onPress={() => navigation.navigate('FormProduk')}
-            activeOpacity={0.85}
-          >
-            <Ionicons name="add" size={32} color="#fff" />
-          </TouchableOpacity>
-        </>
+      {activeTab === 'produk' ? (
+        <FlatList
+          data={filteredProducts}
+          keyExtractor={(item) => item.id}
+          ListEmptyComponent={
+            <EmptyState
+              icon="cube-outline"
+              title={products.length === 0 ? 'Belum ada barang' : 'Barang tidak ditemukan'}
+            />
+          }
+          renderItem={renderProduct}
+          contentContainerStyle={styles.listContainer}
+        />
       ) : (
         <FlatList
-          data={filteredRestockItems}
+          data={restockItems}
           keyExtractor={(item) => item.id.toString()}
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Ionicons name="bag-handle-outline" size={56} color="#ccc" />
-              <Text style={styles.emptyText}>
-                {restockItems.length === 0 ? 'Belum ada daftar belanja' : 'Daftar belanja tidak ditemukan'}
-              </Text>
-            </View>
+            <EmptyState
+              icon="bag-handle-outline"
+              title="Daftar belanja kosong"
+            />
           }
           renderItem={renderRestockItem}
           contentContainerStyle={styles.listContainer}
         />
       )}
 
-      <Modal
-        animationType="none"
-        transparent={true}
-        visible={qtyModalVisible}
-        onRequestClose={closeQtyModal}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>
-              {selectedRestock ? 'Edit Jumlah Belanja' : 'Tambah ke Daftar Belanja'}
-            </Text>
-            <Text style={styles.modalSubtitle}>
-              {selectedRestock?.productName || selectedProduct?.namaBarang || 'Produk'}
-            </Text>
-            <TextInput
-              style={styles.qtyInput}
-              keyboardType="numeric"
-              value={qtyInput}
-              onChangeText={setQtyInput}
-              placeholder="Jumlah beli"
-              placeholderTextColor="#999"
-              autoFocus
-            />
-            <View style={styles.modalActions}>
-              <TouchableOpacity style={styles.cancelButton} onPress={closeQtyModal}>
-                <Text style={styles.cancelButtonText}>Batal</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.saveButton} onPress={handleSaveQty}>
-                <Text style={styles.saveButtonText}>Simpan</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <ProductFormSheet
+        visible={formVisible}
+        product={editingProduct}
+        onClose={closeProductForm}
+        onSave={handleSaveProduct}
+        onDelete={handleDeleteProduct}
+      />
     </SafeAreaView>
   );
 }
@@ -338,210 +297,150 @@ export default function StokScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F9FC',
+    backgroundColor: colors.bg,
+  },
+  addHeaderButton: {
+    backgroundColor: colors.primary,
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  addHeaderText: {
+    color: '#fff',
+    fontWeight: '900',
+    fontSize: 12,
+    marginLeft: 4,
   },
   segment: {
     flexDirection: 'row',
-    backgroundColor: '#EAF1FF',
-    borderRadius: 8,
-    padding: 4,
-    marginHorizontal: 16,
-    marginBottom: 8,
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginHorizontal: 14,
+    marginTop: 8,
+    marginBottom: 10,
+    overflow: 'hidden',
+  },
+  segmentButton: {
+    flex: 1,
+    paddingVertical: 9,
+    alignItems: 'center',
+  },
+  segmentButtonActive: {
+    backgroundColor: colors.primary,
+  },
+  segmentText: {
+    color: colors.text,
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  segmentTextActive: {
+    color: '#fff',
   },
   searchContainer: {
-    backgroundColor: '#fff',
-    marginHorizontal: 16,
-    marginBottom: 8,
-    borderRadius: 8,
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.border,
+    marginHorizontal: 14,
+    marginBottom: 10,
+    borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
   },
   searchInput: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 14,
     paddingVertical: 10,
     marginHorizontal: 8,
-    color: '#111827',
-  },
-  segmentButton: {
-    flex: 1,
-    paddingVertical: 9,
-    borderRadius: 6,
-    alignItems: 'center',
-  },
-  segmentButtonActive: {
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#DBEAFE',
-  },
-  segmentText: {
-    color: '#64748B',
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  segmentTextActive: {
-    color: '#2563EB',
+    color: colors.text,
+    fontWeight: '700',
   },
   listContainer: {
-    paddingBottom: 90,
+    paddingBottom: 92,
     paddingTop: 2,
   },
-  productWrapper: {
-    marginBottom: 1,
-  },
-  restockButton: {
-    alignSelf: 'flex-start',
-    marginLeft: 96,
-    marginTop: -2,
-    marginBottom: 8,
-    backgroundColor: '#EFF6FF',
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  restockButtonText: {
-    color: '#2563EB',
-    fontSize: 12,
-    fontWeight: '800',
-    marginLeft: 5,
-  },
   restockCard: {
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    padding: 13,
-    marginHorizontal: 16,
+    backgroundColor: colors.surface,
+    borderRadius: 14,
+    padding: 12,
+    marginHorizontal: 14,
     marginBottom: 9,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.border,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
   },
   restockCardDone: {
-    opacity: 0.75,
-    backgroundColor: '#F8FAFC',
+    opacity: 0.62,
   },
   restockInfo: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginRight: 8,
-  },
-  restockTextBlock: {
-    flex: 1,
-    marginLeft: 10,
+    marginRight: 10,
   },
   restockName: {
-    color: '#111827',
-    fontSize: 15,
-    fontWeight: '800',
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '900',
   },
   restockDoneText: {
-    color: '#9CA3AF',
+    color: colors.muted,
     textDecorationLine: 'line-through',
   },
-  restockMeta: {
-    color: '#6B7280',
+  qtyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  qtyButton: {
+    width: 27,
+    height: 27,
+    borderRadius: 9,
+    backgroundColor: colors.surfaceSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyText: {
+    width: 30,
+    textAlign: 'center',
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  qtyUnit: {
+    color: colors.muted,
     fontSize: 12,
-    fontWeight: '600',
-    marginTop: 3,
+    fontWeight: '800',
+    marginLeft: 7,
+  },
+  completedText: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 6,
   },
   restockActions: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  iconButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  doneButton: {
+    width: 35,
+    height: 35,
+    borderRadius: 12,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
     justifyContent: 'center',
+    marginRight: 7,
+  },
+  deleteRestockButton: {
+    width: 35,
+    height: 35,
+    borderRadius: 12,
+    backgroundColor: colors.dangerSoft,
     alignItems: 'center',
-    marginLeft: 2,
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    padding: 40,
-    marginTop: 30,
-  },
-  emptyText: {
-    color: '#999',
-    fontSize: 16,
-    marginTop: 10,
-  },
-  fab: {
-    position: 'absolute',
-    bottom: 24,
-    right: 24,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#2563EB',
     justifyContent: 'center',
-    alignItems: 'center',
-    elevation: 2,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalContent: {
-    width: '100%',
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    padding: 18,
-  },
-  modalTitle: {
-    color: '#111827',
-    fontSize: 19,
-    fontWeight: '800',
-  },
-  modalSubtitle: {
-    color: '#6B7280',
-    fontSize: 14,
-    marginTop: 4,
-    marginBottom: 14,
-  },
-  qtyInput: {
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 17,
-    backgroundColor: '#F9FAFB',
-    color: '#000',
-    marginBottom: 16,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-  },
-  cancelButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    marginRight: 8,
-  },
-  cancelButtonText: {
-    color: '#6B7280',
-    fontWeight: '800',
-  },
-  saveButton: {
-    backgroundColor: '#2563EB',
-    paddingVertical: 12,
-    paddingHorizontal: 18,
-    borderRadius: 8,
-  },
-  saveButtonText: {
-    color: '#fff',
-    fontWeight: '800',
   },
 });
